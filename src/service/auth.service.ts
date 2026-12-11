@@ -94,16 +94,19 @@ export class AuthService {
     // solution done, something like this also needs to be
     // done when running licencia.eliminar
     async removeLicense(lid:number,uid:string){
-      const licenseToKill: License = (await this.authRepository.findOneBy({ id: lid }))!
+      const licenseToKill: License = (await this.authRepository.findOne({
+        where: { id: lid },
+        relations: { game: true },
+      }))!
 
       await this.kafkaService.publicar(
         'licencia.revocada',
         licenseToKill.game.id,
-        String(licenseToKill.game.id),
+        uid,
         {
-          // i have programmed myself into a corner (have no ID)
-          // but wasn't rabbit meant to write to tables?
-          quienBorro: uid,
+          licenciaId: String(lid),
+          revocadaPor: uid,
+          motivo: 'revocacion solicitada',
         },
       )
 

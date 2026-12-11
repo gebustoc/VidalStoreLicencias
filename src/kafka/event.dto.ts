@@ -1,40 +1,38 @@
 import { Type } from 'class-transformer';
-import { Equals, IsIn, IsISO8601, IsNotEmpty, IsString, IsUUID, Matches, ValidateIf, ValidateNested } from 'class-validator';
+import { Equals, IsIn, IsISO8601, IsNotEmpty, IsString, IsUUID, ValidateIf, ValidateNested } from 'class-validator';
+
 export const TIPOS = [
   'compra.realizada',
   'licencia.revocada',
   'partida.iniciada',
   'partida.terminada',
   'logro.desbloqueado'
-
 ] as const;
 export type TipoEvento = (typeof TIPOS)[number];
 
-const FECHA = /^\d{4}-\d{2}-\d{2}$/;
-
-export class DatosPrestamoCreadoDto {
+export class DatosLicensiaRevocadaDto {
   @IsString()
   @IsNotEmpty()
-  prestamoId!: string;
+  licenciaId!: string;
 
-  @Matches(FECHA, { message: 'desde tiene que ser una fecha AAAA-MM-DD' })
-  @IsISO8601({ strict: true })
-  desde!: string;
-
-  @Matches(FECHA, { message: 'hasta tiene que ser una fecha AAAA-MM-DD' })
-  @IsISO8601({ strict: true })
-  hasta!: string;
-}
-
-export class DatosPrestamoDevueltoDto {
   @IsString()
   @IsNotEmpty()
-  prestamoId!: string;
+  revocadaPor!: string;
+
+  @IsString()
+  motivo!: string;
 }
+
+const DATOS_POR_TIPO: Record<TipoEvento, new () => object> = {
+  'compra.realizada': Object,
+  'licencia.revocada': DatosLicensiaRevocadaDto,
+  'partida.iniciada': Object,
+  'partida.terminada': Object,
+  'logro.desbloqueado': Object,
+};
 
 /**
- * El sobre de todo evento (contrato de la unidad 3). Se valida ANTES de enviar: un evento que no
- * cumple no llega a Kafka. `libroId` viaja como string, igual que el resto de los eventos del sistema.
+ * El sobre de todo evento. `juegoId` viaja como string, igual que el resto de los eventos del sistema.
  */
 export class EventoDto {
   @IsUUID()
@@ -51,17 +49,14 @@ export class EventoDto {
 
   @IsString()
   @IsNotEmpty()
-  libroId!: string;
+  juegoId!: string;
 
   @IsString()
   @IsNotEmpty()
   usuarioSub!: string;
 
-  // Los datos dependen del tipo. Si el tipo no existe, ya falla `tipo` y aqui no se valida nada mas.
   @ValidateIf((e: EventoDto) => TIPOS.includes(e.tipo))
   @ValidateNested()
-  @Type((opciones) =>
-    opciones?.object?.tipo === 'prestamo.devuelto' ? DatosPrestamoDevueltoDto : DatosPrestamoCreadoDto,
-  )
-  datos!: DatosPrestamoCreadoDto | DatosPrestamoDevueltoDto;
+  @Type((opciones) => DATOS_POR_TIPO[opciones?.object?.tipo as TipoEvento] ?? Object)
+  datos!: object;
 }
