@@ -14,6 +14,7 @@ export class Deleter {
     @Column()
     ownerUid:string
 
+    @Column()
     gameID:number
 
     constructor(deleter?:string,license?:License){

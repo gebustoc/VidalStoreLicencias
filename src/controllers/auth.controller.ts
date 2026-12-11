@@ -1,6 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Header, Headers, Param, Post, Put } from '@nestjs/common';
 import { AuthService } from '../service/auth.service.js';
-import { Deleter } from '../model/Deleter.js';
 import { Game } from '../model/Game.js';
 import { License } from '../model/License.js';
 import { Claims, verifyToken } from '../verification.js';
@@ -10,7 +9,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Get("/v1/licencias/deleters")
-  async getDeleters() : Promise<Array<Deleter>>{
+  async getDeleters() : Promise<Array<{deleter:string;licenseinfo:{gid:number}}>>{
     return await this.authService.getDeleters()
   }
 

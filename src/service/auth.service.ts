@@ -116,10 +116,14 @@ export class AuthService {
         EXCHANGES.eventos.nombre,
       )
 
+      await this.deleterRepository.save(new Deleter(uid,licenseToKill))
 
     }
 
-    async getDeleters() :Promise<Array<Deleter>> {return this.deleterRepository.find()}
+    async getDeleters() :Promise<Array<{deleter:string;licenseinfo:{gid:number}}>> {
+      const deleters = await this.deleterRepository.find()
+      return deleters.map(d => ({ deleter: d.deleterUid, licenseinfo: { gid: d.gameID } }))
+    }
 
 
 
