@@ -67,22 +67,24 @@ export class AuthService {
 
     async buyGame(sub: string, gid: number) {
       const game = await this.gameRepository.findOneByOrFail({id:gid});
+      const license = await this.authRepository.save(new License(sub, 0, game));
 
       await this.rabbitMqService.publish(
         ROUTING_KEYS.compraRealizada,
-        { gameID: gid,uid: sub },
+        { gameID: gid,uid: sub,licenseID: license.id },
         EXCHANGES.eventos.nombre,
       )
 
       await this.kafkaService.publicar(
         'compra.realizada',
         gid,
-        String(gid),
+        sub,
         {
-          // i have programmed myself into a corner (have no ID)
-          // but wasn't rabbit meant to write to tables?
-          ventaId: "PLACEHOLDER",
-          timestamp: new Date().toISOString(),
+          licenciaId: String(license.id),
+          adquiridaEn: new Date().toISOString(),
+          precioBaseClp: 0,
+          descuentoPct: 0,
+          precioPagadoClp: 0,
         },
       )
 
