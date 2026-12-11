@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { Equals, IsIn, IsISO8601, IsNotEmpty, IsString, IsUUID, ValidateIf, ValidateNested } from 'class-validator';
+import { Equals, IsIn, IsISO8601, IsNotEmpty, IsNumber, IsString, IsUUID, Min, ValidateIf, ValidateNested } from 'class-validator';
 
 export const TIPOS = [
   'compra.realizada',
@@ -9,6 +9,27 @@ export const TIPOS = [
   'logro.desbloqueado'
 ] as const;
 export type TipoEvento = (typeof TIPOS)[number];
+
+export class DatosCompraRealizadaDto {
+  @IsString()
+  @IsNotEmpty()
+  licenciaId!: string;
+
+  @IsISO8601({ strict: true })
+  adquiridaEn!: string;
+
+  @IsNumber()
+  @Min(0)
+  precioBaseClp!: number;
+
+  @IsNumber()
+  @Min(0)
+  descuentoPct!: number;
+
+  @IsNumber()
+  @Min(0)
+  precioPagadoClp!: number;
+}
 
 export class DatosLicensiaRevocadaDto {
   @IsString()
@@ -24,7 +45,7 @@ export class DatosLicensiaRevocadaDto {
 }
 
 const DATOS_POR_TIPO: Record<TipoEvento, new () => object> = {
-  'compra.realizada': Object,
+  'compra.realizada': DatosCompraRealizadaDto,
   'licencia.revocada': DatosLicensiaRevocadaDto,
   'partida.iniciada': Object,
   'partida.terminada': Object,
